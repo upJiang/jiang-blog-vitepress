@@ -33,6 +33,12 @@ jobs:
           node-version: 20
           cache: yarn
 
+      # 示例测试依赖 uv 和 uvx，须在执行 yarn verify 前安装。
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.18"
+
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
