@@ -11,7 +11,8 @@ health_page="$(mktemp)"
 
 old_rule='try_files $uri $uri/ =404;'
 new_rule='try_files $uri $uri.html $uri/ =404;'
-slash_rule='if ($uri ~ ^(.+)/$) { return 308 $1; }'
+# 仅规范化非目录的文档路径，保留真实目录和查询参数。
+slash_rule='if (!-d $request_filename) { rewrite ^(/docs/.+)/$ $1 permanent; }'
 algorithm_redirect_rule='rewrite ^/docs/frontend/algorithms/([^/.]+)(?:\.html)?/?$ /docs/algorithms/$1 permanent;'
 
 cleanup() {
@@ -22,7 +23,9 @@ trap cleanup EXIT
 count_rule() {
   local rule="$1"
 
-  awk -v expected="$rule" '
+  # 通过环境变量原样传递规则，避免 awk 把正则中的反斜杠吃掉。
+  EXPECTED_RULE="$rule" awk '
+    BEGIN { expected = ENVIRON["EXPECTED_RULE"] }
     {
       line = $0
       sub(/^[[:space:]]*/, "", line)
@@ -37,14 +40,16 @@ count_rule() {
 request_status() {
   local request_path="$1"
   local follow_redirects="${2:-false}"
-  local redirect_flag=()
+  # 旧版 Bash 在严格模式下不能展开空数组，改用函数内的位置参数。
+  set --
 
+  # 只有检查跳转终点时才跟随重定向，其余检查保留首跳状态。
   if [[ "$follow_redirects" == "true" ]]; then
-    redirect_flag=(--location)
+    set -- --location --max-redirs 4
   fi
 
   curl --silent --show-error --max-time 10 \
-    "${redirect_flag[@]}" \
+    "$@" \
     --output /dev/null \
     --write-out '%{http_code}' \
     --noproxy '*' \
@@ -69,8 +74,10 @@ check_clean_urls() {
   local attempt asset_path
 
   for attempt in 1 2 3 4 5; do
+    # 栏目带参数直访必须直接成功，避免目录补斜杠与文章去斜杠形成循环。
     if check_status '/' '200' \
       && check_status "$health_path" '200' \
+      && check_status '/docs/seo/?track=search-system' '200' \
       && check_status "$detail_path" '200' \
       && check_status "${detail_path}?track=search-system" '200' \
       && check_status "${health_path}/" '200' 'true' \
@@ -124,7 +131,8 @@ fi
 
 cp -p "$nginx_config" "$backup_file"
 
-awk '
+# 直接复用检测规则，确保重复部署识别同一条重定向。
+SLASH_RULE="$slash_rule" awk '
   {
     line = $0
     code = $0
@@ -135,7 +143,7 @@ awk '
       match(line, /^[[:space:]]*/)
       indent = substr(line, RSTART, RLENGTH)
       print indent "rewrite ^/docs/frontend/algorithms/([^/.]+)(?:\\.html)?/?$ /docs/algorithms/$1 permanent;"
-      print indent "if ($uri ~ ^(.+)/$) { return 308 $1; }"
+      print indent ENVIRON["SLASH_RULE"]
     }
     if (code == "try_files $uri $uri/ =404;") {
       sub(/try_files \$uri \$uri\/ =404;/, "try_files $uri $uri.html $uri/ =404;", line)
