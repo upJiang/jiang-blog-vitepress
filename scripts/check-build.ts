@@ -39,6 +39,8 @@ const installerRequirements = [
   /restore_config/,
   /--resolve 'junfeng530\.xyz:443:127\.0\.0\.1'/,
   /\/docs\/ai-agent\/agent-request-lifecycle-runtime/,
+  /\/docs\/seo\/search-growth-model/,
+  /track=search-system/,
   /rewrite \^\/docs\/frontend\/algorithms\/\(\[\^\/\.\]\+\).*\/docs\/algorithms\/\$1 permanent;/
 ]
 if (installerRequirements.some((pattern) => !pattern.test(cleanUrlInstaller))) {

@@ -97,4 +97,5 @@ jobs:
 
             bash "$staged_dir/install-nginx-clean-urls.sh" \
               "$nginx_config" \
-              "/docs/ai-agent/agent-lifecycle"
+              "/docs/ai-agent/agent-lifecycle" \
+              "/docs/seo/search-growth-model"

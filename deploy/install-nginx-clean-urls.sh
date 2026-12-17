@@ -4,6 +4,7 @@ set -euo pipefail
 
 nginx_config="${1:-/www/server/nginx/conf/nginx.conf}"
 health_path="${2:-/docs/ai-agent/agent-request-lifecycle-runtime}"
+detail_path="${3:-/docs/seo/search-growth-model}"
 backup_file="${nginx_config}.jiang-blog-last-known-good"
 candidate_file="$(mktemp)"
 health_page="$(mktemp)"
@@ -70,6 +71,8 @@ check_clean_urls() {
   for attempt in 1 2 3 4 5; do
     if check_status '/' '200' \
       && check_status "$health_path" '200' \
+      && check_status "$detail_path" '200' \
+      && check_status "${detail_path}?track=search-system" '200' \
       && check_status "${health_path}/" '200' 'true' \
       && check_status "${health_path}.html" '200' \
       && check_status '/docs/frontend/algorithms/array' '301' \
