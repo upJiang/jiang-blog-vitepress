@@ -83,7 +83,9 @@ jobs:
           REMOTE_USER: ${{ secrets.DEPLOY_USER || 'root' }}
           TARGET: ${{ secrets.DEPLOY_PATH || '/www/wwwroot/blog.junfeng530.xyz/' }}
           SOURCE: site/
-          ARGS: -rlgoDzvc --delete
+          # 保留宝塔维护的受保护配置，避免 rsync 删除失败阻断后续路由安装。
+          EXCLUDE: "/.user.ini"
+          ARGS: -rlgoDzvc --delete-delay --delay-updates
 
       - name: Install VitePress clean URL handling
         uses: easingthemes/ssh-deploy@v5.1.1
@@ -103,5 +105,5 @@ jobs:
 
             bash "$staged_dir/install-nginx-clean-urls.sh" \
               "$nginx_config" \
-              "/docs/ai-agent/agent-lifecycle" \
+              "/docs/ai-agent/agent-request-lifecycle-runtime" \
               "/docs/seo/search-growth-model"
