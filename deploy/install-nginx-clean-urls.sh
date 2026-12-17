@@ -11,8 +11,8 @@ health_page="$(mktemp)"
 
 old_rule='try_files $uri $uri/ =404;'
 new_rule='try_files $uri $uri.html $uri/ =404;'
-# 仅规范化非目录的文档路径，保留真实目录和查询参数。
-slash_rule='if (!-d $request_filename) { rewrite ^(/docs/.+)/$ $1 permanent; }'
+# 栏目位于 docs 下第一层，仅去除更深文章路径的尾斜杠，保留参数和原位置的文件查找规则。
+slash_rule='rewrite ^(/docs/[^/]+/.+)/$ $1 permanent;'
 algorithm_redirect_rule='rewrite ^/docs/frontend/algorithms/([^/.]+)(?:\.html)?/?$ /docs/algorithms/$1 permanent;'
 
 cleanup() {
